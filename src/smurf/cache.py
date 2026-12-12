@@ -9,6 +9,7 @@ An answer never hands out its own rows: every fetch and every store copies.
 from __future__ import annotations
 
 from collections import OrderedDict
+from copy import deepcopy
 
 
 class Cache:
@@ -24,16 +25,17 @@ class Cache:
         if key in self._data:
             self.hits += 1
             self._data.move_to_end(key)
-            return self._data[key]
+            return deepcopy(self._data[key])
         self.misses += 1
         return None
 
     def store(self, key, rows):
         if self.capacity <= 0:
             return
-        if key not in self._data and len(self._data) > self.capacity:
-            self._data.popitem(last=False)
-        self._data[key] = rows
+        if key not in self._data:
+            while len(self._data) >= self.capacity:
+                self._data.popitem(last=False)
+        self._data[key] = deepcopy(rows)
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._data)}

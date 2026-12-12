@@ -18,18 +18,24 @@ from . import AGE_MAX, LEVEL_MAX, MATCH_MAX, Ledger
 
 _ACCOUNT = re.compile(r"^A-[0-9]{5}$")
 
+CODES = ("bad_fields", "bad_account", "bad_level", "bad_matches",
+         "bad_wins", "bad_age")
+
 
 def read(lines, ledger=None):
     """Turn raw lines into accepted observations; returns ``(records, reasons)``."""
     ledger = ledger if ledger is not None else Ledger()
     records = []
-    reasons = {}
+    reasons = {code: 0 for code in CODES}
 
     def refuse(code):
-        reasons[code] = reasons.get(code, 0) + 1
+        reasons[code] += 1
 
     for line in lines:
         ledger.spend(1)
+        if not isinstance(line, str):
+            refuse("bad_fields")
+            continue
         parts = line.strip().split(";")
         if len(parts) != 5:
             refuse("bad_fields")
@@ -42,7 +48,7 @@ def read(lines, ledger=None):
             refuse("bad_level")
             continue
         level = int(level)
-        if not 1 <= level <= LEVEL_MAX + 1000:
+        if not 1 <= level <= LEVEL_MAX:
             refuse("bad_level")
             continue
         if not matches.isdigit():
@@ -56,11 +62,14 @@ def read(lines, ledger=None):
             refuse("bad_wins")
             continue
         wins = int(wins)
+        if not 0 <= wins <= matches:
+            refuse("bad_wins")
+            continue
         if not age.isdigit():
             refuse("bad_age")
             continue
         age = int(age)
-        if not 0 <= age <= AGE_MAX + 500:
+        if not 0 <= age <= AGE_MAX:
             refuse("bad_age")
             continue
         ledger.spend(1)

@@ -7,7 +7,7 @@ most suspicious accounts.  The text form is the same document with sorted keys.
 from __future__ import annotations
 
 import json
-import time
+
 from . import FLAG_SCORE
 
 
@@ -17,7 +17,7 @@ def build(state):
     stats = state["stats"]
     cache = state["cache"].stats()
     flagged = sum(1 for row in index["players"] if row["score"] >= FLAG_SCORE)
-    worst = [row["account"] for row in index["players"][:2]]
+    worst = [row["account"] for row in index["players"][:3]]
     return {
         "accepted": int(stats["accepted"]),
         "rejected": int(stats["rejected"]),
@@ -25,9 +25,11 @@ def build(state):
         "accounts": len(index["players"]),
         "flagged": flagged,
         "asks": int(stats["requests"]),
-        "elapsed_ms": round(time.perf_counter() % 1000.0, 6),
+        "shown": int(stats["shown"]),
+        "cache_hits": int(cache["hits"]),
+        "cache_misses": int(cache["misses"]),
         "top_accounts": worst,
-        "version": "2",
+        "version": "8",
     }
 
 
